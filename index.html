@@ -8,28 +8,30 @@
     <style>
         /* --- БАЗОВЫЕ ПЕРЕМЕННЫЕ (ТЕМНАЯ ТЕМА) --- */
         :root {
+            --bg-activity: #333333;
             --bg-main: #1e1e1e;
             --bg-sidebar: #252526;
             --bg-tab: #2d2d2d;
             --bg-tab-active: #1e1e1e;
             --bg-status: #007acc;
-            --border-color: #333333;
+            --border-color: #3b3b3b;
             --text-main: #cccccc;
             --text-muted: #858585;
             --text-active: #ffffff;
             
             /* Синтаксис Go Dark */
-            --kw: #c586c0;     /* package, import, return */
-            --kw2: #569cd6;    /* func, var, type, struct, map */
-            --func: #dcdcaa;   /* function names */
-            --str: #ce9178;    /* strings */
-            --type: #4ec9b0;   /* types (string, float64) */
-            --comment: #6a9955;/* comments */
-            --num: #b5cea8;    /* numbers */
+            --kw: #c586c0;
+            --kw2: #569cd6;
+            --func: #dcdcaa;
+            --str: #ce9178;
+            --type: #4ec9b0;
+            --comment: #6a9955;
+            --num: #b5cea8;
         }
 
         /* --- СВЕТЛАЯ ТЕМА --- */
         [data-theme="light"] {
+            --bg-activity: #2c2c2c;
             --bg-main: #ffffff;
             --bg-sidebar: #f3f3f3;
             --bg-tab: #ececec;
@@ -69,7 +71,28 @@
             display: flex;
             flex: 1;
             overflow: hidden;
+            position: relative;
         }
+
+        /* --- ACTIVITY BAR (Самая левая панель) --- */
+        .activity-bar {
+            width: 50px;
+            background-color: var(--bg-activity);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+            z-index: 20;
+        }
+        .activity-icon {
+            font-size: 24px;
+            color: #858585;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: color 0.2s;
+            user-select: none;
+        }
+        .activity-icon:hover, .activity-icon.active { color: #ffffff; }
 
         /* --- БОКОВАЯ ПАНЕЛЬ (EXPLORER) --- */
         .sidebar {
@@ -79,6 +102,8 @@
             display: flex;
             flex-direction: column;
             user-select: none;
+            transition: transform 0.3s ease;
+            z-index: 10;
         }
         .explorer-title {
             font-size: 11px;
@@ -92,7 +117,7 @@
         
         .file-list { list-style: none; padding-left: 15px; }
         .file-item {
-            padding: 4px 15px 4px 25px;
+            padding: 6px 15px 6px 25px;
             cursor: pointer;
             color: var(--text-main);
             display: flex;
@@ -110,6 +135,7 @@
             display: flex;
             flex-direction: column;
             background-color: var(--bg-main);
+            min-width: 0; /* Фикс для переполнения flexbox на мобильных */
         }
 
         /* Вкладки */
@@ -117,12 +143,15 @@
             display: flex;
             background-color: var(--bg-sidebar);
             border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
         }
+        .tabs::-webkit-scrollbar { height: 2px; }
         .tab {
             padding: 10px 20px;
             background-color: var(--bg-tab);
             color: var(--text-muted);
             border-right: 1px solid var(--border-color);
+            white-space: nowrap;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -153,7 +182,8 @@
             border-right: 1px solid var(--border-color);
         }
         .code-content {
-            padding-left: 20px;
+            padding-left: 15px;
+            padding-right: 15px;
             white-space: pre;
             flex-grow: 1;
             outline: none;
@@ -167,13 +197,36 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0 15px;
+            padding: 0 10px;
             font-size: 12px;
             user-select: none;
+            overflow-x: auto;
+            white-space: nowrap;
         }
-        .status-left, .status-right { display: flex; gap: 15px; align-items: center; }
-        .status-item { cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .status-bar::-webkit-scrollbar { display: none; }
+        .status-left, .status-right { display: flex; gap: 10px; align-items: center; }
+        .status-item { cursor: pointer; padding: 2px 6px; border-radius: 3px; display: flex; align-items: center; gap: 5px; transition: background-color 0.2s;}
         .status-item:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        /* --- УВЕДОМЛЕНИЯ (VS CODE TOAST) --- */
+        .vscode-toast {
+            position: absolute;
+            bottom: 40px;
+            right: 20px;
+            background-color: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            width: 300px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 100;
+            border-radius: 3px;
+        }
+        .vscode-toast.show { transform: translateX(0); }
+        .toast-header { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase;}
+        .toast-body { font-size: 13px; word-wrap: break-word;}
 
         /* --- СИНТАКСИС GOLANG --- */
         .kw { color: var(--kw); } 
@@ -192,23 +245,46 @@
         }
         @keyframes blink { 50% { opacity: 0; } }
 
-        /* Скроллбар */
-        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.3); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.3); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.5); }
 
+        /* --- АДАПТИВНОСТЬ ПОД МОБИЛЬНЫЕ УСТРОЙСТВА --- */
         @media (max-width: 768px) {
-            .sidebar { width: 150px; }
-            .code-area-wrapper { font-size: 12px; }
-            .line-numbers { min-width: 30px; }
+            .activity-bar { width: 40px; }
+            .activity-icon { font-size: 20px; }
+            
+            /* Прячем сайдбар по умолчанию и делаем его выезжающим */
+            .sidebar {
+                position: absolute;
+                left: 40px; /* Сдвиг на ширину activity-bar */
+                height: 100%;
+                box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+                transform: translateX(-150%);
+            }
+            .sidebar.mobile-open { transform: translateX(0); }
+            
+            /* Уменьшаем шрифты для кода */
+            .code-area-wrapper { font-size: 11px; }
+            .line-numbers { min-width: 30px; padding-right: 10px; }
+            
+            .vscode-toast { width: calc(100% - 60px); right: 10px; bottom: 35px; }
         }
     </style>
 </head>
 <body>
 
     <div class="workspace">
-        <div class="sidebar">
+        
+        <div class="activity-bar">
+            <div class="activity-icon active" onclick="toggleSidebar()" title="Explorer">📄</div>
+            <div class="activity-icon" onclick="showNotif('Global search is disabled in portfolio mode.')" title="Search">🔍</div>
+            <div class="activity-icon" onclick="showNotif('Git branch is clean. No uncommitted changes.')" title="Source Control">🎋</div>
+            <div class="activity-icon" onclick="showNotif('All tests passed successfully! ✅')" title="Run and Debug">▶️</div>
+        </div>
+
+        <div class="sidebar" id="sidebar">
             <div class="explorer-title">Explorer</div>
             <div class="folder">matvei_rogov</div>
             <ul class="file-list">
@@ -228,17 +304,24 @@
                 <div class="code-content" id="code-content"></div>
             </div>
         </div>
+
+        <div class="vscode-toast" id="vscode-toast">
+            <div class="toast-header">VS Code Notification</div>
+            <div class="toast-body" id="toast-msg">Message here</div>
+        </div>
     </div>
 
     <div class="status-bar">
         <div class="status-left">
-            <div class="status-item">🔀 main*</div>
-            <div class="status-item">❌ 0 ⚠️ 0</div>
+            <div class="status-item" onclick="showNotif('You are currently on branch: main')">🔀 main*</div>
+            <div class="status-item" onclick="showNotif('Build successful. 0 Errors, 0 Warnings. 🚀')">❌ 0 ⚠️ 0</div>
+            <div class="status-item" onclick="showNotif('Go tools initialized.')">⚡ Go</div>
         </div>
         <div class="status-right">
             <div class="status-item" id="theme-toggle" onclick="toggleTheme()">🌙 Theme: Dark</div>
-            <div class="status-item">Go 1.21.3</div>
-            <div class="status-item">UTF-8</div>
+            <div class="status-item" onclick="showNotif('Compiler: go version go1.22.1 linux/amd64')">Go 1.22.1</div>
+            <div class="status-item" onclick="showNotif('File encoding locked to UTF-8')">UTF-8</div>
+            <div class="status-item" onclick="showNotif('Portfolio ready for deployment!')">Prettier</div>
         </div>
     </div>
 
@@ -405,28 +488,36 @@
 }`
         };
 
-        // Логика работы интерфейса
         const codeContent = document.getElementById('code-content');
         const lineNumbers = document.getElementById('line-numbers');
         const activeTab = document.getElementById('active-tab');
         const fileItems = document.querySelectorAll('.file-item');
+        const sidebar = document.getElementById('sidebar');
+        let notifTimeout;
 
+        // Переключение файлов
         function switchFile(filename) {
-            // Обновляем UI
             fileItems.forEach(item => item.classList.remove('active'));
             const activeItem = Array.from(fileItems).find(item => item.textContent.includes(filename));
             if (activeItem) activeItem.classList.add('active');
             
             activeTab.textContent = filename;
-            
-            // Вставляем код
             codeContent.innerHTML = files[filename];
             
-            // Считаем строки
             const lines = files[filename].split('\n').length;
             let numbersHtml = '';
             for (let i = 1; i <= lines; i++) { numbersHtml += i + '<br>'; }
             lineNumbers.innerHTML = numbersHtml;
+
+            // На мобильных скрываем сайдбар после выбора файла
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('mobile-open');
+            }
+        }
+
+        // Открыть/Закрыть меню (для мобилок)
+        function toggleSidebar() {
+            sidebar.classList.toggle('mobile-open');
         }
 
         // Переключение тем
@@ -437,13 +528,29 @@
             if (body.getAttribute('data-theme') === 'light') {
                 body.removeAttribute('data-theme');
                 themeBtn.textContent = '🌙 Theme: Dark';
+                showNotif('Switched to Dark Theme');
             } else {
                 body.setAttribute('data-theme', 'light');
                 themeBtn.textContent = '☀️ Theme: Light';
+                showNotif('Switched to Light Theme');
             }
         }
 
-        // Инициализация при загрузке
+        // Система всплывающих уведомлений (Toast)
+        function showNotif(message) {
+            const toast = document.getElementById('vscode-toast');
+            const msgEl = document.getElementById('toast-msg');
+            
+            msgEl.textContent = message;
+            toast.classList.add('show');
+            
+            clearTimeout(notifTimeout);
+            notifTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Инициализация
         window.onload = () => switchFile('main.go');
     </script>
 </body>
