@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>matvei_rogov - VS Code</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- БАЗОВЫЕ ПЕРЕМЕННЫЕ (ТЕМНАЯ ТЕМА) --- */
+        :root {
+            --bg-main: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-tab: #2d2d2d;
+            --bg-tab-active: #1e1e1e;
+            --bg-status: #007acc;
+            --border-color: #333333;
+            --text-main: #cccccc;
+            --text-muted: #858585;
+            --text-active: #ffffff;
+            
+            /* Синтаксис Go Dark */
+            --kw: #c586c0;     /* package, import, return */
+            --kw2: #569cd6;    /* func, var, type, struct, map */
+            --func: #dcdcaa;   /* function names */
+            --str: #ce9178;    /* strings */
+            --type: #4ec9b0;   /* types (string, float64) */
+            --comment: #6a9955;/* comments */
+            --num: #b5cea8;    /* numbers */
+        }
+
+        /* --- СВЕТЛАЯ ТЕМА --- */
+        [data-theme="light"] {
+            --bg-main: #ffffff;
+            --bg-sidebar: #f3f3f3;
+            --bg-tab: #ececec;
+            --bg-tab-active: #ffffff;
+            --bg-status: #007acc;
+            --border-color: #e5e5e5;
+            --text-main: #333333;
+            --text-muted: #6e7681;
+            --text-active: #000000;
+
+            /* Синтаксис Go Light */
+            --kw: #af00db;
+            --kw2: #0000ff;
+            --func: #795e26;
+            --str: #a31515;
+            --type: #267f99;
+            --comment: #008000;
+            --num: #098658;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* --- ОСНОВНОЙ КОНТЕЙНЕР --- */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* --- БОКОВАЯ ПАНЕЛЬ (EXPLORER) --- */
+        .sidebar {
+            width: 250px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+        .explorer-title {
+            font-size: 11px;
+            padding: 10px 20px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+        .folder { padding: 5px 15px; font-weight: 600; color: var(--text-active); display: flex; align-items: center; gap: 5px;}
+        .folder::before { content: '📁'; font-size: 12px; }
+        
+        .file-list { list-style: none; padding-left: 15px; }
+        .file-item {
+            padding: 4px 15px 4px 25px;
+            cursor: pointer;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .file-item:hover { background-color: rgba(255, 255, 255, 0.1); }
+        [data-theme="light"] .file-item:hover { background-color: rgba(0, 0, 0, 0.05); }
+        .file-item.active { background-color: rgba(0, 122, 204, 0.3); color: var(--text-active); }
+        .file-item::before { content: '🔹'; font-size: 10px; color: #519aba;}
+
+        /* --- РЕДАКТОР (EDITOR) --- */
+        .editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-main);
+        }
+
+        /* Вкладки */
+        .tabs {
+            display: flex;
+            background-color: var(--bg-sidebar);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tab {
+            padding: 10px 20px;
+            background-color: var(--bg-tab);
+            color: var(--text-muted);
+            border-right: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab.active {
+            background-color: var(--bg-tab-active);
+            color: var(--text-active);
+            border-top: 1px solid var(--bg-status);
+        }
+
+        /* Код */
+        .code-area-wrapper {
+            flex: 1;
+            display: flex;
+            overflow: auto;
+            padding: 15px 0;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .line-numbers {
+            min-width: 50px;
+            text-align: right;
+            padding-right: 15px;
+            color: var(--text-muted);
+            user-select: none;
+            border-right: 1px solid var(--border-color);
+        }
+        .code-content {
+            padding-left: 20px;
+            white-space: pre;
+            flex-grow: 1;
+            outline: none;
+        }
+
+        /* --- СТАТУС БАР --- */
+        .status-bar {
+            height: 25px;
+            background-color: var(--bg-status);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            font-size: 12px;
+            user-select: none;
+        }
+        .status-left, .status-right { display: flex; gap: 15px; align-items: center; }
+        .status-item { cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .status-item:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        /* --- СИНТАКСИС GOLANG --- */
+        .kw { color: var(--kw); } 
+        .kw2 { color: var(--kw2); } 
+        .func { color: var(--func); }
+        .str { color: var(--str); text-decoration: none; }
+        .str-link { color: var(--str); text-decoration: underline; cursor: pointer; transition: opacity 0.2s; }
+        .str-link:hover { opacity: 0.8; }
+        .type { color: var(--type); }
+        .num { color: var(--num); }
+        .comment { color: var(--comment); font-style: italic; }
+
+        .cursor {
+            display: inline-block; width: 8px; height: 16px; background-color: var(--text-active);
+            animation: blink 1s step-end infinite; vertical-align: text-bottom;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Скроллбар */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.3); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.5); }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 150px; }
+            .code-area-wrapper { font-size: 12px; }
+            .line-numbers { min-width: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="workspace">
+        <div class="sidebar">
+            <div class="explorer-title">Explorer</div>
+            <div class="folder">matvei_rogov</div>
+            <ul class="file-list">
+                <li class="file-item active" onclick="switchFile('main.go')">main.go</li>
+                <li class="file-item" onclick="switchFile('skills.go')">skills.go</li>
+                <li class="file-item" onclick="switchFile('experience.go')">experience.go</li>
+                <li class="file-item" onclick="switchFile('projects.go')">projects.go</li>
+            </ul>
+        </div>
+
+        <div class="editor">
+            <div class="tabs">
+                <div class="tab active" id="active-tab">main.go</div>
+            </div>
+            <div class="code-area-wrapper">
+                <div class="line-numbers" id="line-numbers"></div>
+                <div class="code-content" id="code-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-left">
+            <div class="status-item">🔀 main*</div>
+            <div class="status-item">❌ 0 ⚠️ 0</div>
+        </div>
+        <div class="status-right">
+            <div class="status-item" id="theme-toggle" onclick="toggleTheme()">🌙 Theme: Dark</div>
+            <div class="status-item">Go 1.21.3</div>
+            <div class="status-item">UTF-8</div>
+        </div>
+    </div>
+
+    <script>
+        const files = {
+            'main.go': `<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+    <span class="str">"fmt"</span>
+    <span class="str">"matvei_rogov/skills"</span>
+    <span class="str">"matvei_rogov/experience"</span>
+    <span class="str">"matvei_rogov/projects"</span>
+)
+
+<span class="comment">// ---------------------------------------------------</span>
+<span class="comment">// 👤 MATVEY ROGOV</span>
+<span class="comment">// 🛠️  System Analyst / Solution Architect</span>
+<span class="comment">// 📍 Location: Russian Federation</span>
+<span class="comment">// 🚀 Status: Available for Hire</span>
+<span class="comment">// ---------------------------------------------------</span>
+
+<span class="kw2">func</span> <span class="func">main</span>() {
+    fmt.<span class="func">Println</span>(<span class="str">"Initializing Architect's Portfolio..."</span>)
+
+    <span class="kw2">var</span> coreMetrics = <span class="kw2">map</span>[<span class="type">string</span>]<span class="type">float64</span>{
+        <span class="str">"YearsOfExperience"</span>: <span class="num">4.5</span>,
+        <span class="str">"MaxRPS_Designed"</span>:   <span class="num">5000.0</span>,
+        <span class="str">"SaaS_MVPs_Shipped"</span>: <span class="num">4.0</span>,
+    }
+
+    <span class="comment">// Loading core modules</span>
+    go skills.<span class="func">LoadStack</span>()
+    experience.<span class="func">CompileHistory</span>()
+    projects.<span class="func">DeployStartups</span>()
+    <span class="cursor"></span>
+}`,
+
+            'skills.go': `<span class="kw">package</span> skills
+
+<span class="kw2">type</span> <span class="type">TechStack</span> <span class="kw2">struct</span> {
+    Architecture []<span class="type">string</span>
+    DataBrokers  []<span class="type">string</span>
+    InfraDevOps  []<span class="type">string</span>
+    Languages    []<span class="type">string</span>
+}
+
+<span class="kw2">func</span> <span class="func">LoadStack</span>() <span class="type">TechStack</span> {
+    <span class="kw">return</span> <span class="type">TechStack</span>{
+        Architecture: []<span class="type">string</span>{
+            <span class="str">"Microservices / SOA"</span>, 
+            <span class="str">"Event-Driven Architecture"</span>, 
+            <span class="str">"REST API / gRPC"</span>, 
+            <span class="str">"BPMN 2.0 / UML"</span>, 
+            <span class="str">"Docs-as-Code"</span>,
+        },
+        DataBrokers: []<span class="type">string</span>{
+            <span class="str">"PostgreSQL (Sharding)"</span>, 
+            <span class="str">"Apache Kafka"</span>, 
+            <span class="str">"RabbitMQ"</span>, 
+            <span class="str">"Redis"</span>, 
+            <span class="str">"S3 Object Storage"</span>,
+        },
+        InfraDevOps: []<span class="type">string</span>{
+            <span class="str">"Docker / Containerization"</span>, 
+            <span class="str">"Kubernetes (KaaS)"</span>, 
+            <span class="str">"GitLab CI/CD"</span>, 
+            <span class="str">"Nginx / API Gateways"</span>,
+        },
+        Languages: []<span class="type">string</span>{
+            <span class="str">"Golang"</span>, 
+            <span class="str">"Vue.js / Nuxt"</span>, 
+            <span class="str">"Python (PyTest/Selenium)"</span>, 
+            <span class="str">"Directus CMS"</span>,
+        },
+    }
+}`,
+
+            'experience.go': `<span class="kw">package</span> experience
+
+<span class="kw2">type</span> <span class="type">Job</span> <span class="kw2">struct</span> {
+    Company  <span class="type">string</span>
+    Role     <span class="type">string</span>
+    Period   <span class="type">string</span>
+    Impact   []<span class="type">string</span>
+}
+
+<span class="kw2">func</span> <span class="func">CompileHistory</span>() []<span class="type">Job</span> {
+    <span class="kw">return</span> []<span class="type">Job</span>{
+        {
+            Company: <span class="str">"01Tech"</span>,
+            Role:    <span class="str">"System Analyst / Lead"</span>,
+            Period:  <span class="str">"Jun 2024 - Present"</span>,
+            Impact: []<span class="type">string</span>{
+                <span class="str">"Reengineered system analysis processes."</span>,
+                <span class="str">"Implemented Docs-as-Code CI/CD pipelines in GitLab."</span>,
+                <span class="str">"Shipped AI products (SkillScan, HRWF). Formed Agile teams."</span>,
+            },
+        },
+        {
+            Company: <span class="str">"Alfa-Bank"</span>,
+            Role:    <span class="str">"Solution Architect"</span>,
+            Period:  <span class="str">"May 2023 - Aug 2025"</span>,
+            Impact: []<span class="type">string</span>{
+                <span class="str">"Architected core for 'Alfa-Investments' & 'AI Social Network'."</span>,
+                <span class="str">"Designed ERP-level DB architecture for high loads."</span>,
+                <span class="str">"Documented microservice contracts (REST, gRPC, Kafka)."</span>,
+            },
+        },
+        {
+            Company: <span class="str">"T1 Cloud"</span>,
+            Role:    <span class="str">"Lead System Analyst (Billing Core)"</span>,
+            Period:  <span class="str">"Nov 2022 - Jun 2025"</span>,
+            Impact: []<span class="type">string</span>{
+                <span class="str">"Designed billing core for SaaS/IaaS cloud solutions."</span>,
+                <span class="str">"Integrated external gateways: CDN, S3, KaaS out of bank perimeter."</span>,
+            },
+        },
+    }
+}`,
+
+            'projects.go': `<span class="kw">package</span> projects
+
+<span class="kw2">type</span> <span class="type">Project</span> <span class="kw2">struct</span> {
+    Name  <span class="type">string</span>
+    Stack <span class="type">string</span>
+    Desc  <span class="type">string</span>
+    Link  <span class="type">string</span>
+}
+
+<span class="kw2">func</span> <span class="func">DeployStartups</span>() []<span class="type">Project</span> {
+    <span class="comment">// 🔗 Click the links below to open projects:</span>
+    <span class="kw">return</span> []<span class="type">Project</span>{
+        {
+            Name:  <span class="str">"HRWF (MVP)"</span>,
+            Stack: <span class="str">"Golang / Vue"</span>,
+            Desc:  <span class="str">"App for IT schedule analysis. Refactored from Python/Django."</span>,
+            Link:  <a href="https://hrwf.top/" target="_blank" class="str-link">"https://hrwf.top/"</a>,
+        },
+        {
+            Name:  <span class="str">"SkillScan"</span>,
+            Stack: <span class="str">"Golang / Vue / ML Pipelines"</span>,
+            Desc:  <span class="str">"AI platform for automated video screening of candidates."</span>,
+            Link:  <a href="https://skillscan.re.pub/login" target="_blank" class="str-link">"https://skillscan.re.pub/login"</a>,
+        },
+        {
+            Name:  <span class="str">"Gemanix (MVP)"</span>,
+            Stack: <span class="str">"Golang / Vue / LLM"</span>,
+            Desc:  <span class="str">"B2B AI startup risk assessment for Gazprombank."</span>,
+            Link:  <span class="str">"#"</span>,
+        },
+        {
+            Name:  <span class="str">"T1 Cloud Calculator"</span>,
+            Stack: <span class="str">"Cloud Architecture"</span>,
+            Desc:  <span class="str">"Public resource calculator mapped to billing architecture."</span>,
+            Link:  <a href="https://t1-cloud.ru/calculator" target="_blank" class="str-link">"https://t1-cloud.ru/calculator"</a>,
+        },
+        {
+            Name:  <span class="str">"Yandex Cloud"</span>,
+            Stack: <span class="str">"Distributed Systems"</span>,
+            Desc:  <span class="str">"Pre-billing optimization & distributed calculation module."</span>,
+            Link:  <a href="https://yandex.cloud/ru/prices" target="_blank" class="str-link">"https://yandex.cloud/ru/prices"</a>,
+        },
+    }
+}`
+        };
+
+        // Логика работы интерфейса
+        const codeContent = document.getElementById('code-content');
+        const lineNumbers = document.getElementById('line-numbers');
+        const activeTab = document.getElementById('active-tab');
+        const fileItems = document.querySelectorAll('.file-item');
+
+        function switchFile(filename) {
+            // Обновляем UI
+            fileItems.forEach(item => item.classList.remove('active'));
+            const activeItem = Array.from(fileItems).find(item => item.textContent.includes(filename));
+            if (activeItem) activeItem.classList.add('active');
+            
+            activeTab.textContent = filename;
+            
+            // Вставляем код
+            codeContent.innerHTML = files[filename];
+            
+            // Считаем строки
+            const lines = files[filename].split('\n').length;
+            let numbersHtml = '';
+            for (let i = 1; i <= lines; i++) { numbersHtml += i + '<br>'; }
+            lineNumbers.innerHTML = numbersHtml;
+        }
+
+        // Переключение тем
+        function toggleTheme() {
+            const body = document.body;
+            const themeBtn = document.getElementById('theme-toggle');
+            
+            if (body.getAttribute('data-theme') === 'light') {
+                body.removeAttribute('data-theme');
+                themeBtn.textContent = '🌙 Theme: Dark';
+            } else {
+                body.setAttribute('data-theme', 'light');
+                themeBtn.textContent = '☀️ Theme: Light';
+            }
+        }
+
+        // Инициализация при загрузке
+        window.onload = () => switchFile('main.go');
+    </script>
+</body>
+</html>
